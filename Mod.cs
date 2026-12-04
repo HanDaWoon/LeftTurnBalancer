@@ -8,14 +8,16 @@ using Game.Simulation;
 using UnityEngine;
 
 [assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace LeftTurnBalancer
 {
     public sealed class Mod : IMod
     {
         private static Settings settings;
-        private Locale english;
-        private Locale korean;
+        private const string Version = "1.2.0";
+        private static readonly string[] LocaleIds = { "en-US", "ko-KR", "ja-JP", "zh-CN" };
+        private readonly Locale[] sources = new Locale[LocaleIds.Length];
         private LocalizationManager localization;
 
         internal static bool BalancingEnabled => settings != null && settings.BalanceLeftTurns;
@@ -32,22 +34,28 @@ namespace LeftTurnBalancer
             settings = new Settings(this);
             settings.RegisterInOptionsUI();
             localization = GameManager.instance.localizationManager;
-            english = new Locale(settings, false);
-            korean = new Locale(settings, true);
-            localization.AddSource("en-US", english);
-            localization.AddSource("ko-KR", korean);
+            for (int i = 0; i < sources.Length; i++)
+            {
+                sources[i] = new Locale(settings, LocaleIds[i]);
+                localization.AddSource(LocaleIds[i], sources[i]);
+            }
             AssetDatabase.global.LoadSettings(nameof(LeftTurnBalancer), settings, defaults);
 
             updates.UpdateBefore<LaneBalancerSystem, CarNavigationSystem>(SystemUpdatePhase.GameSimulation);
-            Debug.Log("[LeftTurnBalancer] Loaded v1.1.1.");
+            Debug.Log($"[LeftTurnBalancer] Loaded v{Version}.");
         }
 
         public void OnDispose()
         {
             if (localization != null)
             {
-                localization.RemoveSource("en-US", english);
-                localization.RemoveSource("ko-KR", korean);
+                for (int i = 0; i < sources.Length; i++)
+                {
+                    if (sources[i] == null) continue;
+                    localization.RemoveSource(LocaleIds[i], sources[i]);
+                    sources[i] = null;
+                }
+                localization = null;
             }
             settings?.UnregisterInOptionsUI();
             settings = null;

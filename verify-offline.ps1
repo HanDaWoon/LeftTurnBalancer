@@ -11,6 +11,21 @@ $assembly = [Reflection.Assembly]::LoadFrom($dll)
 $binding = [Reflection.BindingFlags]'Static,NonPublic,Public'
 $balancer = $assembly.GetType('LeftTurnBalancer.LaneBalancerSystem', $true)
 $topology = $assembly.GetType('LeftTurnBalancer.LaneTopology', $true)
+$labels = $assembly.GetType('LeftTurnBalancer.Locale', $true).GetMethod('Labels', $binding)
+$titles = [ordered]@{
+    'en-US' = 'Left Turn Balancer'
+    'ko-KR' = '좌회전 차로 분산'
+    'ja-JP' = '左折車線の分散'
+    'zh-CN' = '左转车道分流'
+    'fr-FR' = 'Left Turn Balancer'
+}
+foreach ($locale in $titles.Keys) {
+    $entry = $labels.Invoke($null, @($locale))
+    if ($entry.Item1 -cne $titles[$locale] -or !$entry.Item2 -or !$entry.Item3 -or !$entry.Item4) {
+        throw "Incomplete option labels or unexpected fallback for $locale."
+    }
+}
+Write-Output 'Passed the four option translations and the translation lookup fallback.'
 $fullForward = $topology.GetMethod('FullForward', $binding).CreateDelegate([Func[Game.Pathfind.PathElement,bool]])
 
 function Test-ForwardElement([float]$start, [float]$end, [Game.Pathfind.PathElementFlags]$flags) {
@@ -157,6 +172,13 @@ try {
         if (!$restriction -or $restriction.Next.OpCode.Name -ne 'ldc.i4.0' -or
             $restriction.Next.Next.OpCode.Name -ne 'ceq' -or $restriction.Next.Next.Next.OpCode.Name -ne 'ret') {
             throw 'The mod must only accept unrestricted lanes for concrete lane selection.'
+        }
+        $stillPlanned = $mod.GetType('LeftTurnBalancer.LaneTopology').Methods | Where-Object Name -eq 'StillPlanned'
+        $checks = @($stillPlanned.Body.Instructions | Where-Object { $_.OpCode.Name -eq 'call' } | Select-Object -First 2)
+        if ($checks.Count -ne 2 -or [string]$checks[0].Operand -notmatch 'Game.Common.Deleted>::HasComponent' -or
+            [string]$checks[1].Operand -notmatch 'Game.Tools.Temp>::HasComponent' -or
+            @($checks | Where-Object { $_.Next.OpCode.Name -notlike 'brtrue*' }).Count -ne 0) {
+            throw 'Pending turns must stop counting deleted and temporary vehicles before reading their path.'
         }
     } finally { $mod.Dispose() }
     Write-Output 'Installed pathfinder reads vehicle restrictions; mod lane eligibility rejects restricted lane prefabs.'

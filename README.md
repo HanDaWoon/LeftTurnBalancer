@@ -2,7 +2,7 @@
 
 A Cities: Skylines II code mod that balances private cars and delivery trucks across eligible left-turn lanes. It prefers a dedicated left-turn lane when both a dedicated lane and a shared through/left lane connect to the route. It uses the shared lane as more cars queue for the dedicated lane. Vehicle restrictions, lane connections, reservations, and traffic signals are respected.
 
-Enable **Balance left-turn traffic** in the game's **Left Turn Balancer** options. The option is off by default. This version targets PC game build **1.7.0f1**.
+Enable **Balance left-turn traffic** in the game's **Left Turn Balancer** options. The option is off by default. Version **1.2.0** supports PC game build **1.7.0f1**. The options are available in English, Korean, Japanese, and Simplified Chinese.
 
 ## Build and verify
 

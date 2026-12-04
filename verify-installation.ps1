@@ -26,6 +26,11 @@ try {
         throw 'The mod must run before the native car navigation system.'
     }
     $game = $resolver.Resolve(($module.AssemblyReferences | Where-Object Name -eq 'Game')).MainModule
+    $initialize = $game.GetType('Game.SceneFlow.GameManager').Methods | Where-Object Name -eq 'InitializeLocalization'
+    $english = $initialize.Body.Instructions | Where-Object { $_.OpCode.Name -eq 'ldstr' -and $_.Operand -ceq 'en-US' }
+    if (!$english -or [string]$english.Next.Next.Next.Operand -notmatch 'LocalizationManager::\.ctor') {
+        throw 'The game no longer initializes its localization manager with English.'
+    }
     $navigation = $game.GetType('Game.Simulation.CarNavigationSystem').Methods | Where-Object Name -eq 'OnUpdate'
     $tick = $navigation.Body.Instructions | Where-Object { $_.Operand.Name -eq 'get_frameIndex' } | Select-Object -First 1
     $groups = $module.GetType('LeftTurnBalancer.LaneBalancerSystem').Fields | Where-Object Name -eq 'VehicleGroups'

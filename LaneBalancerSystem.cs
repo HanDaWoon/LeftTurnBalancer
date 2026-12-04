@@ -108,7 +108,7 @@ namespace LeftTurnBalancer
             }
         }
 
-        private void SampleActiveTurns(LaneTopology topology, uint frame)
+        private void SampleActiveTurns(in LaneTopology topology, uint frame)
         {
             stale.Clear();
             foreach (var entry in demand)
@@ -129,7 +129,7 @@ namespace LeftTurnBalancer
             foreach (var master in stale) demand.Remove(master);
         }
 
-        private static void Sample(LaneTopology topology, TurnDemand state, uint frame)
+        private static void Sample(in LaneTopology topology, TurnDemand state, uint frame)
         {
             state.AdvanceTime(frame);
             state.BeginSample();
@@ -146,7 +146,7 @@ namespace LeftTurnBalancer
             return (owner.m_State & changing) == 0;
         }
 
-        private TurnPair GetPair(LaneTopology topology, Entity master)
+        private TurnPair GetPair(in LaneTopology topology, Entity master)
         {
             if (!pairs.TryGetValue(master, out var pair))
             {
@@ -156,7 +156,7 @@ namespace LeftTurnBalancer
             return pair;
         }
 
-        private TurnDemand GetDemand(LaneTopology topology, Entity master, TurnPair pair,
+        private TurnDemand GetDemand(in LaneTopology topology, Entity master, TurnPair pair,
             Entity dedicatedIn, Entity mixedIn, uint frame)
         {
             if (!demand.TryGetValue(master, out var state) || state.Pair.Dedicated != pair.Dedicated ||
@@ -186,7 +186,7 @@ namespace LeftTurnBalancer
                 Debug.Log($"[LeftTurnBalancer] Planned {assigned} eligible left turns; latest master={master} connector={connector} dedicated={dedicated}");
         }
 
-        private void ConsiderNavigation(LaneTopology topology, Entity vehicle, DynamicBuffer<CarNavigationLane> nav,
+        private void ConsiderNavigation(in LaneTopology topology, Entity vehicle, DynamicBuffer<CarNavigationLane> nav,
             BufferLookup<CarNavigationLane> writableNav, ComponentLookup<CarCurrentLane> currentLanes, uint frame)
         {
             for (int i = 2; i + 2 < nav.Length; i++)
@@ -218,7 +218,7 @@ namespace LeftTurnBalancer
             }
         }
 
-        private void ConsiderPath(LaneTopology topology, Entity vehicle, PathOwner owner,
+        private void ConsiderPath(in LaneTopology topology, Entity vehicle, PathOwner owner,
             DynamicBuffer<PathElement> path, BufferLookup<PathElement> writablePaths, uint frame)
         {
             if (owner.m_ElementIndex < 0 || owner.m_ElementIndex >= path.Length) return;
@@ -317,7 +317,7 @@ namespace LeftTurnBalancer
             pending.Remove(vehicle);
         }
 
-        internal void Validate(LaneTopology topology, uint frame)
+        internal void Validate(in LaneTopology topology, uint frame)
         {
             expired.Clear();
             foreach (var entry in pending)
