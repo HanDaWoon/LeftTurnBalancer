@@ -1,0 +1,10 @@
+/dist/
+/bin/
+/obj/
+/.vs/
+*.dll
+*.pdb
+*.cok
+*.cok.cid
+*.log
+*.zip
